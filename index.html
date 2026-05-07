@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robust MAPF under Observation Attacks</title>
+  <meta name="description" content="Principled adversarial training for robust multi-agent path finding under observation attacks — AAAI 2025." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="static/css/style.css" />
+</head>
+<body>
+
+<!-- ============================================================ HERO -->
+<section id="hero">
+  <div class="container">
+    <span class="venue">AAAI 2025 — Course Project</span>
+    <h1>Robust Multi-Agent Path Finding<br>under Observation Attacks</h1>
+    <p class="authors">Riad Ahmed</p>
+    <p class="affil">University of New Hampshire &nbsp;·&nbsp; riad.ahmed@unh.edu</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="static/riad_paper.pdf" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Paper PDF
+      </a>
+      <a class="btn btn-outline" href="https://github.com/riadahmedunh/Robust_MAPF" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        Code
+      </a>
+      <a class="btn btn-outline" href="#demos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Demos
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ABSTRACT -->
+<section id="abstract">
+  <div class="container">
+    <h2 class="sec-title">Abstract</h2>
+    <p class="sec-sub">The problem, the approach, and the key finding in one paragraph.</p>
+    <blockquote>
+      Multi-agent path finding (MAPF) policies trained in clean environments are highly sensitive
+      to small perturbations in agent observations — a single-pixel adversarial perturbation can
+      reduce team success rates from above 95% to near zero. We present two principled training
+      recipes that close this gap without changing the policy architecture or adding any inference-time
+      overhead. <strong>Adv-PPO (Ours-1)</strong> combines adversarial observation injection, a
+      KL-divergence smoothness penalty (TRADES-style), and a robust checkpoint selector.
+      <strong>Adv-PPO+MACER (Ours-2)</strong> adds an on-policy certified-radius hinge that
+      directly maximises the radius within which the policy's action cannot be flipped by any
+      bounded perturbation. On the POGEMA 8×8 benchmark with 4 agents and 21 attack settings,
+      Adv-PPO raises the worst-case success rate from 2.5% to 59.2% with no clean-performance
+      cost; Adv-PPO+MACER further improves this to 77.5 ± 6.0% across three independent seeds,
+      while maintaining a 95% clean success rate.
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============================================================ METHOD -->
+<section id="method">
+  <div class="container">
+    <h2 class="sec-title">Method</h2>
+    <p class="sec-sub">Two proposed training objectives, same shared-policy backbone.</p>
+    <div class="method-cols">
+      <div class="method-box">
+        <span class="tag">Ours-1</span>
+        <h3>Adv-PPO</h3>
+        <p>Extends PPO with three additions:</p>
+        <ul>
+          <li><strong>Adversarial injection</strong> — a fraction of each minibatch uses FGSM/PGD-perturbed observations from a frozen reference policy.</li>
+          <li><strong>TRADES-style KL penalty</strong> — penalises the KL divergence between clean and attacked action distributions, encouraging a smooth policy response.</li>
+          <li><strong>Robust checkpoint selector</strong> — periodically evaluates all candidates under attack and retains the checkpoint with the best joint clean+attacked score.</li>
+        </ul>
+      </div>
+      <div class="method-box">
+        <span class="tag">Ours-2</span>
+        <h3>Adv-PPO + MACER</h3>
+        <p>Adds an on-policy certified-radius hinge on top of Adv-PPO:</p>
+        <ul>
+          <li><strong>Certified radius</strong> — derived from randomised smoothing; the radius within which no bounded perturbation can change the policy's action.</li>
+          <li><strong>On-policy MACER hinge</strong> — uses Monte Carlo Gaussian samples on the current trajectory to estimate the top-two action probabilities and penalises small margins, directly increasing the certified radius during training.</li>
+          <li>No architecture changes; deploys identically to the PPO baseline.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTS -->
+<section id="results">
+  <div class="container">
+    <h2 class="sec-title">Results</h2>
+    <p class="sec-sub">POGEMA 8×8, 4 agents, 21 attack settings (FGSM, PGD, Gaussian, Salt-Pepper, Channel-Dropout at varying budgets).</p>
+
+    <div class="results-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Clean SR (%)</th>
+            <th>Mean Attacked SR (%)</th>
+            <th>Worst-Case SR (%)</th>
+            <th>Cert. Radius</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>PPO Baseline</td>
+            <td>95.8</td>
+            <td>57.7</td>
+            <td>2.5</td>
+            <td>0.060</td>
+          </tr>
+          <tr>
+            <td>SA-PPO (post-hoc)</td>
+            <td>58.3</td>
+            <td>54.9</td>
+            <td>39.2</td>
+            <td>0.189</td>
+          </tr>
+          <tr>
+            <td>SA-PPO+MACER (post-hoc)</td>
+            <td>57.5</td>
+            <td>56.1</td>
+            <td>41.7</td>
+            <td>0.207</td>
+          </tr>
+          <tr class="ours">
+            <td>Adv-PPO <em>(Ours-1)</em></td>
+            <td>96.7</td>
+            <td>84.0</td>
+            <td>59.2</td>
+            <td>0.103</td>
+          </tr>
+          <tr class="ours">
+            <td>Adv-PPO+MACER <em>(Ours-2)</em></td>
+            <td>95.0 ± 0.8</td>
+            <td class="best">94.8 ± 0.3</td>
+            <td class="best">77.5 ± 6.0</td>
+            <td>0.141</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="fig-grid two" style="margin-top:36px">
+      <figure class="fig-card">
+        <img src="static/img/fig1_headline_bars.png" alt="Headline bar chart comparing five methods on clean, mean attacked, and worst-case success rates." loading="lazy" />
+        <figcaption>Headline comparison — clean, mean-attacked, and worst-case success rates across five methods.</figcaption>
+      </figure>
+      <figure class="fig-card">
+        <img src="static/img/fig2_per_attack_curves.png" alt="Per-attack success rate curves for PPO, Adv-PPO, and Adv-PPO+MACER." loading="lazy" />
+        <figcaption>Success rate vs. attack budget for FGSM, PGD, and Gaussian sensor noise.</figcaption>
+      </figure>
+      <figure class="fig-card">
+        <img src="static/img/fig3_cert_curve.png" alt="Certified action-stability curve from randomised smoothing." loading="lazy" />
+        <figcaption>Certified action-stability curve (randomised smoothing, σ=0.10). Ours-2 achieves a larger certified radius than the unprotected baseline.</figcaption>
+      </figure>
+      <figure class="fig-card">
+        <img src="static/img/fig4_tradeoff.png" alt="Clean vs mean attacked success rate scatter plot." loading="lazy" />
+        <figcaption>Clean vs. attacked success trade-off. Both proposed methods sit in the top-right corner (high on both axes).</figcaption>
+      </figure>
+    </div>
+
+    <figure class="wide-fig" style="margin-top:32px">
+      <img src="static/img/fig6_rollout_three.png" alt="Rollout storyboard for PPO baseline, Adv-PPO, and Adv-PPO+MACER under FGSM attack." loading="lazy" />
+      <figcaption>
+        Rollout storyboard — same episode, same attack (FGSM ε=0.20), three policies.
+        <em>Top:</em> PPO baseline reaches 1 of 4 goals.
+        <em>Middle:</em> Adv-PPO reaches all 4 goals.
+        <em>Bottom:</em> Adv-PPO+MACER reaches all 4 goals.
+      </figcaption>
+    </figure>
+
+    <figure class="wide-fig" style="margin-top:24px">
+      <img src="static/img/fig_noise_comparison.png" alt="Sensor noise comparison: PPO vs Adv-PPO+MACER across six attack types." loading="lazy" />
+      <figcaption>
+        Sensor noise visualisation — field-of-view overlays under six attack types (Clean, FGSM, PGD, Gaussian, Salt-Pepper, Channel-Dropout).
+        <em>Top row:</em> PPO baseline (flipped observations highlighted).
+        <em>Bottom row:</em> Adv-PPO+MACER (fewer observation flips under the same attacks).
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ DEMOS -->
+<section id="demos" class="tab-section">
+  <div class="container">
+    <h2 class="sec-title">Live Demos</h2>
+    <p class="sec-sub">Animated rollouts showing agent behaviour under clean conditions and adversarial attacks.</p>
+
+    <div class="tab-bar">
+      <button class="tab-btn" data-tab="tab-clean">Clean Rollouts</button>
+      <button class="tab-btn" data-tab="tab-fgsm">FGSM Attack</button>
+      <button class="tab-btn" data-tab="tab-pgd">PGD Attack</button>
+      <button class="tab-btn" data-tab="tab-sidebyside">Side-by-Side</button>
+      <button class="tab-btn" data-tab="tab-noise">Sensor Noise</button>
+    </div>
+
+    <!-- Clean -->
+    <div class="tab-pane" id="tab-clean">
+      <div class="demo-grid">
+        <div class="demo-card">
+          <img src="demos/rollouts/baseline_ppo_clean.gif" alt="PPO baseline clean rollout" loading="lazy" />
+          <div class="demo-label">PPO Baseline — clean environment</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/rollouts/adv_ppo_ours1_clean.gif" alt="Adv-PPO clean rollout" loading="lazy" />
+          <div class="demo-label">Adv-PPO (Ours-1) — clean environment</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FGSM -->
+    <div class="tab-pane" id="tab-fgsm">
+      <div class="demo-grid">
+        <div class="demo-card">
+          <img src="demos/fgsm/gallery_fgsm_eps0.15.gif" alt="FGSM gallery eps 0.15" loading="lazy" />
+          <div class="demo-label">FGSM ε=0.15 — gallery view (all agents)</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/fgsm/gallery_fgsm_eps0.25.gif" alt="FGSM gallery eps 0.25" loading="lazy" />
+          <div class="demo-label">FGSM ε=0.25 — gallery view (all agents)</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/fgsm/demo_eps0.20.gif" alt="FGSM demo eps 0.20" loading="lazy" />
+          <div class="demo-label">FGSM ε=0.20 — single seed demo</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PGD -->
+    <div class="tab-pane" id="tab-pgd">
+      <div class="demo-grid">
+        <div class="demo-card">
+          <img src="demos/pgd/gallery_pgd_eps0.15.gif" alt="PGD gallery eps 0.15" loading="lazy" />
+          <div class="demo-label">PGD ε=0.15 — gallery view (all agents)</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/pgd/gallery_pgd_eps0.25.gif" alt="PGD gallery eps 0.25" loading="lazy" />
+          <div class="demo-label">PGD ε=0.25 — gallery view (all agents)</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/pgd/demo_eps0.20.gif" alt="PGD demo eps 0.20" loading="lazy" />
+          <div class="demo-label">PGD ε=0.20 — single seed demo</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-side -->
+    <div class="tab-pane" id="tab-sidebyside">
+      <div class="demo-grid">
+        <div class="demo-card">
+          <img src="demos/sidebyside/sidebyside_fgsm_eps0.15.gif" alt="Side-by-side FGSM 0.15" loading="lazy" />
+          <div class="demo-label">Side-by-side: PPO vs Adv-PPO — FGSM ε=0.15</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/sidebyside/sidebyside_fgsm_eps0.25.gif" alt="Side-by-side FGSM 0.25" loading="lazy" />
+          <div class="demo-label">Side-by-side: PPO vs Adv-PPO — FGSM ε=0.25</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/sidebyside/sidebyside_pgd_eps0.15.gif" alt="Side-by-side PGD 0.15" loading="lazy" />
+          <div class="demo-label">Side-by-side: PPO vs Adv-PPO — PGD ε=0.15</div>
+        </div>
+        <div class="demo-card">
+          <img src="demos/sidebyside/sidebyside_pgd_eps0.25.gif" alt="Side-by-side PGD 0.25" loading="lazy" />
+          <div class="demo-label">Side-by-side: PPO vs Adv-PPO — PGD ε=0.25</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sensor noise -->
+    <div class="tab-pane" id="tab-noise">
+      <div class="demo-grid">
+        <div class="demo-card" style="grid-column: 1 / -1; max-width: 600px; margin: 0 auto;">
+          <img src="demos/sensor_noise_fgsm_demo.gif" alt="Sensor noise grid overlay demo" loading="lazy" />
+          <div class="demo-label">Sensor-noise grid overlay — perturbed field-of-view under FGSM ε=0.15 (seed 2000)</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ CITATION -->
+<section id="citation">
+  <div class="container">
+    <h2 class="sec-title">Citation</h2>
+    <p class="sec-sub">If you use this work, please cite:</p>
+    <pre class="bibtex">@article{ahmed2025robustmapf,
+  title   = {Robust Multi-Agent Path Finding under Observation Attacks:
+             A Principled Adversarial-Plus-Smoothing Training Recipe},
+  author  = {Ahmed, Riad},
+  year    = {2025},
+  note    = {University of New Hampshire, CS 830 Course Project},
+  url     = {https://github.com/riadahmedunh/Robust_MAPF}
+}</pre>
+    <button class="copy-btn">Copy BibTeX</button>
+  </div>
+</section>
+
+<!-- ============================================================ FOOTER -->
+<footer>
+  <p>
+    Riad Ahmed · University of New Hampshire · 2025 &nbsp;|&nbsp;
+    <a href="https://github.com/riadahmedunh/Robust_MAPF" target="_blank">Code</a> &nbsp;|&nbsp;
+    <a href="static/riad_paper.pdf" target="_blank">Paper</a>
+  </p>
+</footer>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
